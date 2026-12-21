@@ -17,7 +17,7 @@ source:
     - 0001-Use-Requires.internal-instead-of-Requires.private.patch
 
 build:
-  number: 0
+  number: 1
 
 requirements:
   build:
@@ -37,16 +37,24 @@ requirements:
       then: libiconv
     - if: unix
       then: pcre2
+    - if: linux
+      then: krb5
     - curl
     - libssh2
     - zlib
+  run:
+    # pkgconf follows libgit2.pc and libssh2.pc to zlib.pc, which libzlib lacks.
+    - if: unix
+      then: zlib
   run_exports:
     - ${{ pin_subpackage("libgit2", upper_bound="x.x") }}
 
 tests:
   - requirements:
       run:
-        - pkg-config
+        - if: unix
+          then: pkgconf
+          else: pkg-config
     script:
       - if: not win
         then: test -f $PREFIX/include/git2.h
@@ -57,7 +65,11 @@ tests:
         then:
           - if not exist %LIBRARY_LIB%\\git2.lib exit 1
           - if not exist %LIBRARY_BIN%\\git2.dll exit 1
-      - pkg-config --cflags --libs libgit2
+      - if: unix
+        then: pkgconf --cflags --libs libgit2
+        else: pkg-config --cflags --libs libgit2
+      - if: linux
+        then: git2 --version
 
 about:
   license: GPL-2.0-only WITH GCC-exception-2.0
